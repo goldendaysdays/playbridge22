@@ -1,8 +1,11 @@
 package com.playbridge.sender.settings
 
+import android.os.Build
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,6 +43,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -58,6 +62,21 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                             // Persist + apply reactively — the whole app re-themes in place.
                             com.playbridge.sender.ui.theme.ThemeController.set(context, theme)
                         }
+                    }
+                )
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                ListItem(
+                    headlineContent = { Text("Wallpaper colors") },
+                    supportingContent = { Text("Pixel style: match your phone's wallpaper") },
+                    trailingContent = {
+                        Switch(
+                            checked = com.playbridge.sender.ui.theme.ThemeController.materialYou(context),
+                            onCheckedChange = {
+                                com.playbridge.sender.ui.theme.ThemeController.setMaterialYou(context, it)
+                            }
+                        )
                     }
                 )
             }
