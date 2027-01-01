@@ -379,12 +379,24 @@ private fun DashboardTopBar(
             modifier = Modifier.size(30.dp).clip(CircleShape),
         )
         Spacer(Modifier.width(10.dp))
-        Text(
-            "PlayBridge",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
+        // Pixel "At a Glance" style greeting above the app name
+        Column(modifier = Modifier.weight(1f)) {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            Text(
+                when (hour) {
+                    in 5..11 -> "Good morning"
+                    in 12..16 -> "Good afternoon"
+                    else -> "Good evening"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "PlayBridge",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         // Always shown: the Remote picks its own TV, even when videos play on this phone.
         IconButton(onClick = onRemote) {
             Icon(Icons.Default.SettingsRemote, contentDescription = "Open remote")
