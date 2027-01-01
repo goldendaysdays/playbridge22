@@ -2,6 +2,7 @@ package com.playbridge.sender.ui.theme
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
@@ -13,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +72,19 @@ object ThemeController {
         context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
             .edit().putString("app_theme", theme.name).apply()
         state.value = theme
+    }
+
+    private val materialYouState = androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+
+    /** Whether colours follow the wallpaper, like Pixel Launcher (Android 12+). */
+    fun materialYou(context: Context): Boolean = materialYouState.value
+        ?: context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
+            .getBoolean("material_you", true)
+
+    fun setMaterialYou(context: Context, enabled: Boolean) {
+        context.getSharedPreferences("browser_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("material_you", enabled).apply()
+        materialYouState.value = enabled
     }
 
     /** Non-composable read for callers that just need the persisted value. */
@@ -200,6 +216,19 @@ private fun staticSchemeFor(theme: AppTheme): ColorScheme = when (theme) {
 }
 
 @Composable
+private fun appScheme(theme: AppTheme): ColorScheme {
+    val context = LocalContext.current
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !ThemeController.materialYou(context)) {
+        return staticSchemeFor(theme)
+    }
+    return when (theme) {
+        AppTheme.LIGHT  -> dynamicLightColorScheme(context)
+        AppTheme.DARK   -> dynamicDarkColorScheme(context)
+        AppTheme.AMOLED -> dynamicDarkColorScheme(context).pureBlack(true)
+    }
+}
+
+@Composable
 fun PlayBridgeTheme(
     content: @Composable () -> Unit
 ) {
@@ -220,7 +249,7 @@ fun PlayBridgeTheme(
         }
     }
 
-    ExpressiveThemeBody(staticSchemeFor(theme), content)
+    ExpressiveThemeBody(appScheme(theme), content)
 }
 
 /**
@@ -241,7 +270,7 @@ fun PlayBridgePlayerTheme(
             controller.isAppearanceLightNavigationBars = false
         }
     }
-    ExpressiveThemeBody(if (theme == AppTheme.AMOLED) AmoledColorScheme else DarkColorScheme, content)
+    ExpressiveThemeBody(appScheme(if (theme == AppTheme.AMOLED) theme else AppTheme.DARK), content)
 }
 
 /**
