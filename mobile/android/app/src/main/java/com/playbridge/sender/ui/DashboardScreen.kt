@@ -566,7 +566,17 @@ private fun DashboardCard(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(if (isPressed) 0.95f else 1f, tween(150), label = "pressScale")
-    val shape = RoundedCornerShape(20.dp)
+    // Pixel style: flat wallpaper-coloured tiles with very round corners
+    val pixel = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+        com.playbridge.sender.ui.theme.ThemeController.materialYou(LocalContext.current)
+    val scheme = MaterialTheme.colorScheme
+    val (pixelFill, pixelText) = when (Math.floorMod(item.id.hashCode(), 3)) {
+        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+    }
+    val contentColor = if (pixel) pixelText else Color.White
+    val shape = RoundedCornerShape(if (pixel) 36.dp else 20.dp)
     val outline = MaterialTheme.colorScheme.outline
 
     Box(
@@ -581,6 +591,7 @@ private fun DashboardCard(
             .clip(shape)
             .then(
                 if (item.isAddPlaceholder) Modifier
+                else if (pixel) Modifier.background(pixelFill)
                 else Modifier
                     .background(Brush.linearGradient(item.gradientColors))
                     .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
@@ -601,7 +612,7 @@ private fun DashboardCard(
                     style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))),
                 )
             }
-        } else {
+        } else if (!pixel) {
             // Glass sheen and the two decorative circles from the original tile design.
             Box(
                 Modifier.matchParentSize().background(
@@ -622,8 +633,8 @@ private fun DashboardCard(
             )
         }
 
-        val textColor = if (item.isAddPlaceholder) MaterialTheme.colorScheme.onSurface else Color.White
-        val subColor = if (item.isAddPlaceholder) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.86f)
+        val textColor = if (item.isAddPlaceholder) MaterialTheme.colorScheme.onSurface else contentColor
+        val subColor = if (item.isAddPlaceholder) MaterialTheme.colorScheme.onSurfaceVariant else contentColor.copy(alpha = 0.86f)
         Column(
             modifier = Modifier.fillMaxSize().padding(if (tall) 16.dp else 12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -631,10 +642,10 @@ private fun DashboardCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(if (pixel) CircleShape else RoundedCornerShape(12.dp))
                     .background(
                         if (item.isAddPlaceholder) MaterialTheme.colorScheme.surfaceContainerHigh
-                        else Color.White.copy(alpha = 0.2f)
+                        else contentColor.copy(alpha = if (pixel) 0.12f else 0.2f)
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -670,16 +681,16 @@ private fun DashboardCard(
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.28f))
+                    .background(if (pixel) contentColor.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.28f))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(contentColor))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     badge,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
-                    color = Color.White,
+                    color = contentColor,
                 )
             }
         }
